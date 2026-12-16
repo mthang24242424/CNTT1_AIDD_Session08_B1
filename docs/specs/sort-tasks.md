@@ -17,14 +17,29 @@ Chạy ở thư mục repo, dữ liệu là `data/tasks.json` hiện có (việc
 
 3. Xếp theo tên theo thứ tự Unicode (không dùng locale): Chuẩn bị (#2), Duyệt (#1), Gửi (#3), Sửa (#5), Viết (#6), Đặt (#4):
    `node scripts/try-request.js GET "/tasks?sort=title"` → HTTP 200, `#2`, `#1`, `#3`, `#5`, `#6`, `#4`
-   (Lưu ý: nếu dùng `localeCompare('vi')` thì Đặt (#4) đứng thứ ba — chờ chị Linh duyệt cách so sánh tên)
 
-4. Không gửi `sort`: `node scripts/try-request.js GET /tasks` → HTTP 200, như hiện nay, `#1`, `#2`, `#3`, `#4`, `#5`, `#6` theo số việc.
+4. Không gửi `sort`: giữ nguyên thứ tự mặc định:
+   `node scripts/try-request.js GET /tasks` → HTTP 200, `#1`, `#2`, `#3`, `#4`, `#5`, `#6`
 
 5. Giá trị `sort` không hợp lệ → 400 `INVALID_QUERY` (lời Hà: "gửi sort sai thì báo lỗi như done=maybe"):
    `node scripts/try-request.js GET "/tasks?sort=xyz"` → HTTP 400, `INVALID_QUERY`
 
-6. Không ảnh hưởng phần cũ: `npm run check` → `Kiểm tên: 0 lỗi.`, test qua hết; `git status --short data/` không in gì.
+6. Tham số `sort` rỗng (tham số rỗng, không có giá trị) → 400 `INVALID_QUERY`:
+   `node scripts/try-request.js GET "/tasks?sort="` → HTTP 400, `INVALID_QUERY`
+
+7. Tên tham số lạ không hỗ trợ (`sortby` thay vì `sort`) → 400 `INVALID_QUERY`:
+   `node scripts/try-request.js GET "/tasks?sortby=due_date"` → HTTP 400, `INVALID_QUERY`
+
+8. Giá trị `sort` viết hoa (chữ hoa, chữ thường — `DUE_DATE` ≠ `due_date`) → 400 `INVALID_QUERY`:
+   `node scripts/try-request.js GET "/tasks?sort=DUE_DATE"` → HTTP 400, `INVALID_QUERY`
+
+9. Kết hợp `sort` và `done=false`: lọc việc chưa xong rồi xếp theo hạn:
+   `node scripts/try-request.js GET "/tasks?done=false&sort=due_date"` → HTTP 200, `#2`, `#5`, `#3`, `#6`, `#4`
+
+10. Kết hợp `sort` và `done=true`: lọc việc đã xong rồi xếp theo tên; nếu không có việc nào khớp bộ lọc thì trả mảng rỗng `[]`:
+    `node scripts/try-request.js GET "/tasks?done=true&sort=title"` → HTTP 200, `#1`
+
+11. Không ảnh hưởng phần cũ: `npm run check` → `Kiểm tên: 0 lỗi.`, test qua hết; `git status --short data/` không in gì.
 
 ## Ngoài phạm vi
 - Chia trang danh sách.
@@ -35,7 +50,9 @@ Chạy ở thư mục repo, dữ liệu là `data/tasks.json` hiện có (việc
 ## Cách xếp đã chốt
 - Tham số `sort` nhận ba giá trị: `due_date`, `-due_date`, `title` (dấu trừ là xếp ngược, lời Hà).
 - Không gửi `sort` thì giữ thứ tự như hiện nay (lời chị Linh).
-- Việc không có `due_date` (null) xếp sau cùng khi dùng `sort=due_date` hoặc `sort=-due_date` — đề xuất của người phản biện, chờ chị Linh duyệt.
+- Việc không có `due_date` (null) xếp sau cùng khi dùng `sort=due_date` hoặc `sort=-due_date`.
+- Xếp theo tên dùng so sánh chuỗi Unicode (`<`), không dùng `localeCompare('vi')`.
+- `sort` rỗng, viết hoa, hoặc giá trị không hợp lệ: trả lỗi `INVALID_QUERY` (nhất quán với cách xử lý `done` hiện có).
 
 ## Ràng buộc (từ AGENTS.md)
 Tham số viết snake_case; lỗi trả bằng `sendError` với mã có sẵn; dùng hàm có sẵn trong `src/utils/`; cập nhật dòng `GET /tasks` trong `docs/api.md`; không sửa `data/`, test có sẵn; không cài gói npm.
