@@ -1,6 +1,6 @@
 # Spec: sắp xếp danh sách việc (GET /tasks)
 
-Ngày: 16/12/2026 · Người viết: agent (Antigravity, sau buổi hỏi đáp) · Người duyệt: Nam · Trạng thái: chờ duyệt
+Ngày: 16/12/2026 · Người viết: agent (Antigravity, sau buổi hỏi đáp) · Người duyệt: Nam · Trạng thái: đã sửa sau phản biện
 Yêu cầu gốc của chị Linh: "Danh sách việc trên app nên xếp được theo hạn, việc gần hạn lên đầu; cho chọn xếp theo tên nữa. Thêm sắp xếp cho GET /tasks."
 
 ## User story
@@ -8,11 +8,23 @@ Là người dùng app di động của nhóm, mình muốn xếp danh sách vi�
 
 ## Tiêu chí chấp nhận
 Chạy ở thư mục repo, dữ liệu là `data/tasks.json` hiện có (việc #1 đến #6). Mỗi tiêu chí: lệnh → mã HTTP → các việc trả về theo thứ tự.
-1. Xếp theo hạn, hạn sớm trước: `node scripts/try-request.js GET "/tasks?sort=due_date"` → HTTP 200, việc #1, #2, #5, #3, #6.
-2. Xếp theo hạn, hạn muộn trước: `node scripts/try-request.js GET "/tasks?sort=-due_date"` → HTTP 200, việc #6, #3, #5, #2, #1.
-3. Xếp theo tên: `node scripts/try-request.js GET "/tasks?sort=title"` → HTTP 200, việc #2, #1, #3, #5, #6, #4 (tên từ A đến Z).
-4. Không gửi `sort`: `node scripts/try-request.js GET /tasks` → HTTP 200, như hiện nay, việc #1 đến #6 theo số việc.
-5. Không ảnh hưởng phần cũ: `npm run check` → `Kiểm tên: 0 lỗi.`, test qua hết; `git status --short data/` không in gì.
+
+1. Xếp theo hạn, hạn sớm trước; việc không có hạn (`due_date` null) xếp sau cùng:
+   `node scripts/try-request.js GET "/tasks?sort=due_date"` → HTTP 200, `#1`, `#2`, `#5`, `#3`, `#6`, `#4`
+
+2. Xếp theo hạn, hạn muộn trước; việc không có hạn xếp sau cùng:
+   `node scripts/try-request.js GET "/tasks?sort=-due_date"` → HTTP 200, `#6`, `#3`, `#5`, `#2`, `#1`, `#4`
+
+3. Xếp theo tên theo thứ tự Unicode (không dùng locale): Chuẩn bị (#2), Duyệt (#1), Gửi (#3), Sửa (#5), Viết (#6), Đặt (#4):
+   `node scripts/try-request.js GET "/tasks?sort=title"` → HTTP 200, `#2`, `#1`, `#3`, `#5`, `#6`, `#4`
+   (Lưu ý: nếu dùng `localeCompare('vi')` thì Đặt (#4) đứng thứ ba — chờ chị Linh duyệt cách so sánh tên)
+
+4. Không gửi `sort`: `node scripts/try-request.js GET /tasks` → HTTP 200, như hiện nay, `#1`, `#2`, `#3`, `#4`, `#5`, `#6` theo số việc.
+
+5. Giá trị `sort` không hợp lệ → 400 `INVALID_QUERY` (lời Hà: "gửi sort sai thì báo lỗi như done=maybe"):
+   `node scripts/try-request.js GET "/tasks?sort=xyz"` → HTTP 400, `INVALID_QUERY`
+
+6. Không ảnh hưởng phần cũ: `npm run check` → `Kiểm tên: 0 lỗi.`, test qua hết; `git status --short data/` không in gì.
 
 ## Ngoài phạm vi
 - Chia trang danh sách.
@@ -23,6 +35,7 @@ Chạy ở thư mục repo, dữ liệu là `data/tasks.json` hiện có (việc
 ## Cách xếp đã chốt
 - Tham số `sort` nhận ba giá trị: `due_date`, `-due_date`, `title` (dấu trừ là xếp ngược, lời Hà).
 - Không gửi `sort` thì giữ thứ tự như hiện nay (lời chị Linh).
+- Việc không có `due_date` (null) xếp sau cùng khi dùng `sort=due_date` hoặc `sort=-due_date` — đề xuất của người phản biện, chờ chị Linh duyệt.
 
 ## Ràng buộc (từ AGENTS.md)
 Tham số viết snake_case; lỗi trả bằng `sendError` với mã có sẵn; dùng hàm có sẵn trong `src/utils/`; cập nhật dòng `GET /tasks` trong `docs/api.md`; không sửa `data/`, test có sẵn; không cài gói npm.
