@@ -2,8 +2,8 @@
 
 Mức AI: AI-0 (tự làm, không hỏi AI, không mở Antigravity).
 
-- Họ tên: Nguyễn Văn A
-- Lớp: AIDD-01
+- Họ tên: Nguyễn Mạnh Thắng
+- Lớp: CNTT1
 - Agent báo (chép một câu từ `agent-session.txt`): Plan có 3 task, đã đối chiếu spec: mọi tiêu chí đều có task làm. Task 1 có lệnh kiểm chạy được ngay.
 - Số tiêu chí của spec trước khi sửa: 5
 - Số task của plan trước khi sửa: 3
